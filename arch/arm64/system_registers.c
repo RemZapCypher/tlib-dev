@@ -422,6 +422,21 @@ WRITE_FUNCTION(64, ats1, {
     }
 });
 
+/* PAR_EL1 reports only the physical address or the F bit, not attributes or fault status. */
+WRITE_FUNCTION(64, at_s1e1, {
+    int access_type = (info->op2 & 1) ? ACCESS_DATA_STORE : ACCESS_DATA_LOAD;
+    target_ulong phys_addr = 0;
+    target_ulong page_size = 0;
+    int prot = 0;
+
+    if(get_phys_addr(env, value, access_type, cpu_mmu_index(env), 0, true, &phys_addr, &prot, &page_size, 1) ==
+       TRANSLATE_SUCCESS) {
+        env->cp15.par_el[1] = phys_addr & 0x0000FFFFFFFFF000ULL;
+    } else {
+        env->cp15.par_el[1] = 1;
+    }
+});
+
 /* We want to keep everything except BASEADRESS and ENABLEELx */
 #define IMP_XTCMREGIONR_MASK 0x1FFC
 
@@ -1762,10 +1777,10 @@ ARMCPRegInfo aarch64_instructions[] = {
     ARM64_CP_REG_DEFINE(AT S12E1W,               1,   4,   7,   8,   5,  1, WO | INSTRUCTION)
     ARM64_CP_REG_DEFINE(AT S1E0R,                1,   0,   7,   8,   2,  0, WO | INSTRUCTION)
     ARM64_CP_REG_DEFINE(AT S1E0W,                1,   0,   7,   8,   3,  0, WO | INSTRUCTION)
-    ARM64_CP_REG_DEFINE(AT S1E1R,                1,   0,   7,   8,   0,  1, WO | INSTRUCTION)
-    ARM64_CP_REG_DEFINE(AT S1E1RP,               1,   0,   7,   9,   0,  1, WO | INSTRUCTION)
-    ARM64_CP_REG_DEFINE(AT S1E1W,                1,   0,   7,   8,   1,  1, WO | INSTRUCTION)
-    ARM64_CP_REG_DEFINE(AT S1E1WP,               1,   0,   7,   9,   1,  1, WO | INSTRUCTION)
+    ARM64_CP_REG_DEFINE(AT S1E1R,                1,   0,   7,   8,   0,  1, WO | INSTRUCTION, WRITEFN(at_s1e1))
+    ARM64_CP_REG_DEFINE(AT S1E1RP,               1,   0,   7,   9,   0,  1, WO | INSTRUCTION, WRITEFN(at_s1e1))
+    ARM64_CP_REG_DEFINE(AT S1E1W,                1,   0,   7,   8,   1,  1, WO | INSTRUCTION, WRITEFN(at_s1e1))
+    ARM64_CP_REG_DEFINE(AT S1E1WP,               1,   0,   7,   9,   1,  1, WO | INSTRUCTION, WRITEFN(at_s1e1))
     ARM64_CP_REG_DEFINE(AT S1E2R,                1,   4,   7,   8,   0,  2, WO | INSTRUCTION)
     ARM64_CP_REG_DEFINE(AT S1E2W,                1,   4,   7,   8,   1,  2, WO | INSTRUCTION)
     ARM64_CP_REG_DEFINE(AT S1E3R,                1,   6,   7,   8,   0,  3, WO | INSTRUCTION)
